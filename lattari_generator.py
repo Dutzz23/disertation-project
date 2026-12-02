@@ -28,8 +28,8 @@ import numpy as np
 K_SIGMA = 3.0                # how many std the change must exceed; the paper gives none
 
 CP_COLORS = {"step": "r", 
-             "vel": "g", 
-             "step+vel": "m"
+             "vel": "b", 
+             "step+vel": "purple"
              }   # colour of each CP type in plots
 
 
@@ -89,7 +89,19 @@ def cp_location_std(bt, d, change_point_indices, current_cp_index, cp_type):
     """
     segment_indices = _segment_around(change_point_indices, current_cp_index, len(d))
     t, y = bt[segment_indices] / 365, d[segment_indices]
-    taus = segment_indices[3:-3]   # TODO: value 3 can cause problems if the segment is too short
+
+    taus = segment_indices[3:-3]   # value 3 can cause problems if the segment is too short (handleled below)
+
+    if len(taus) == 0:
+        # segment too short to scan candidate positions: assume the CP can be
+        # anywhere in the segment with equal probability -> std of a uniform distribution
+        
+        # mean: L / 2 (L = segment length)
+        # mean of x^2: L^2 / 3
+        # var = E[x^2] - E[x]^2 = L^2 / 3 - (L/2)^2 = L^2 / 12
+        # std = L / sqrt(12)
+        return float((bt[segment_indices[-1]] - bt[segment_indices[0]]) / np.sqrt(12)) 
+    
     rss = []                       # residual sum of squares for each candidate tau
     for tau in taus:
         step_indicator = (segment_indices >= tau).astype(float)
@@ -204,8 +216,8 @@ def generate_simulated_time_series(dataset, p_s, p_tc, cp_min_dis,
         len_ts = len(d)                                             # line 4
         d, off, slope = add_offset_and_slope(bt, d, offset_range, slope_range, rng)
         if rng.random() < p_s:                                      # add_seasonality
-            A = rng.uniform(a_min, a_max)
-            phi = rng.uniform(-np.pi, np.pi)
+            A = rng.uniform(a_min, a_max) # amplitude (mm) of the seasonal sine wave
+            phi = rng.uniform(-np.pi, np.pi) # phase of the seasonal sine wave
             d = d + A * np.sin(2 * np.pi * bt / 365 + phi)          # line 9
         typed = []
         if rng.random() < p_tc:                                     # add_trend_changes
