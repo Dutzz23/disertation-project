@@ -2,3 +2,6 @@ BeastData
 Slanic
 .venv
 .vscode
+__pycache__
+
+temp_test.ipynb
